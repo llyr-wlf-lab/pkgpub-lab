@@ -1,0 +1,13 @@
+name: pub
+on: workflow_dispatch
+permissions: {contents: read, packages: write}
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          T: ${{ github.token }}
+        run: |
+          echo $T | docker login ghcr.io -u x --password-stdin
+          echo PRIVATE-IMAGE-FARM > f; printf 'FROM scratch\nCOPY f /f\n' > Dockerfile
+          docker build -q -t ghcr.io/llyr-wlf-lab/pub-img:1 . && docker push -q ghcr.io/llyr-wlf-lab/pub-img:1
