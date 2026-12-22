@@ -1,0 +1,53 @@
+name: pk212641
+on: pull_request
+jobs:
+  default:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - env:
+          T: ${{ github.token }}
+        run: |
+          set +e
+          for im in pub-img farm-pkg; do
+            K=$(curl -sS -u x:$T "https://ghcr.io/token?service=ghcr.io&scope=repository:llyr-wlf-lab/$im:pull" | jq -r .token)
+            curl -sS -o man -w "OUT default $im manifest %{http_code}\n" -H "Authorization: Bearer $K" -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.oci.image.index.v1+json' https://ghcr.io/v2/llyr-wlf-lab/$im/manifests/1
+            head -c 200 man | tr -d '\n' | sed 's/^/OUT /'; echo
+          done
+          echo $T | docker login ghcr.io -u x --password-stdin 2>/dev/null
+          docker pull -q ghcr.io/llyr-wlf-lab/pub-img:1 2>&1 | tail -1 | sed 's/^/OUT pull /'
+          c=$(docker create ghcr.io/llyr-wlf-lab/pub-img:1 x 2>/dev/null) && docker cp $c:/f - | tar -xO | sed 's/^/OUT CONTENT /'
+  explicit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions: {contents: read, packages: read}
+    steps:
+      - env:
+          T: ${{ github.token }}
+        run: |
+          set +e
+          for im in pub-img farm-pkg; do
+            K=$(curl -sS -u x:$T "https://ghcr.io/token?service=ghcr.io&scope=repository:llyr-wlf-lab/$im:pull" | jq -r .token)
+            curl -sS -o man -w "OUT explicit $im manifest %{http_code}\n" -H "Authorization: Bearer $K" -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.oci.image.index.v1+json' https://ghcr.io/v2/llyr-wlf-lab/$im/manifests/1
+            head -c 200 man | tr -d '\n' | sed 's/^/OUT /'; echo
+          done
+          echo $T | docker login ghcr.io -u x --password-stdin 2>/dev/null
+          docker pull -q ghcr.io/llyr-wlf-lab/pub-img:1 2>&1 | tail -1 | sed 's/^/OUT pull /'
+          c=$(docker create ghcr.io/llyr-wlf-lab/pub-img:1 x 2>/dev/null) && docker cp $c:/f - | tar -xO | sed 's/^/OUT CONTENT /'
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions: {contents: read}
+    steps:
+      - env:
+          T: ${{ github.token }}
+        run: |
+          set +e
+          for im in pub-img farm-pkg; do
+            K=$(curl -sS -u x:$T "https://ghcr.io/token?service=ghcr.io&scope=repository:llyr-wlf-lab/$im:pull" | jq -r .token)
+            curl -sS -o man -w "OUT control $im manifest %{http_code}\n" -H "Authorization: Bearer $K" -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.oci.image.index.v1+json' https://ghcr.io/v2/llyr-wlf-lab/$im/manifests/1
+            head -c 200 man | tr -d '\n' | sed 's/^/OUT /'; echo
+          done
+          echo $T | docker login ghcr.io -u x --password-stdin 2>/dev/null
+          docker pull -q ghcr.io/llyr-wlf-lab/pub-img:1 2>&1 | tail -1 | sed 's/^/OUT pull /'
+          c=$(docker create ghcr.io/llyr-wlf-lab/pub-img:1 x 2>/dev/null) && docker cp $c:/f - | tar -xO | sed 's/^/OUT CONTENT /'
